@@ -99,8 +99,8 @@ export function surveyReducer(state, action) {
       console.log('TODO: Implement UPDATE_QUESTION_TEXT action');
       return {
         ...state,
-        questions: action.payload.map((q) =>
-          q.id === action.payload.questionId
+        questions: state.questions.map((q) =>
+          q.id === action.payload.id
             ? { ...q, question: action.payload.newText }
             : q
         ),
@@ -111,13 +111,11 @@ export function surveyReducer(state, action) {
       console.log('TODO: Implement DELETE_QUESTION action');
       return {
         ...state,
-        questions: state.questions.filter(
-          (q) => q.id !== action.payload.questionId
-        ),
+        questions: state.questions.filter((q) => q.id !== action.payload.id),
         ui: {
           ...state.ui,
           editingQuestionId:
-            state.ui.editingQuestionId === action.payload.questionId
+            state.ui.editingQuestionId === action.payload.id
               ? null
               : state.ui.editingQuestionId,
         },
@@ -127,8 +125,26 @@ export function surveyReducer(state, action) {
       return {
         ...state,
         questions: state.questions.map((q) =>
+          q.id === action.payload.questionId &&
+          q.type === QUESTION_TYPES.MULTIPLE_CHOICE
+            ? { ...q, options: [...q.options, action.payload.optionText] }
+            : q
+        ),
+      };
+
+    case 'UPDATE_OPTION_TEXT':
+      return {
+        ...state,
+        questions: state.questions.map((q) =>
           q.id === action.payload.questionId
-            ? { ...q, options: [...q.options, action.payload.option] }
+            ? {
+                ...q,
+                options: q.options.map((option, index) =>
+                  index === action.payload.optionIndex
+                    ? action.payload.newText
+                    : option
+                ),
+              }
             : q
         ),
       };
@@ -137,12 +153,16 @@ export function surveyReducer(state, action) {
       return {
         ...state,
         questions: state.questions.map((q) =>
-          q.id === action.payload.questionId
+          q.id === action.payload.questionId &&
+          q.type === QUESTION_TYPES.MULTIPLE_CHOICE
             ? {
                 ...q,
-                options: q.options.filter(
-                  (_, i) => i !== action.payload.optionIndex
-                ),
+                options:
+                  q.options.length > 2
+                    ? q.options.filter(
+                        (option, index) => index !== action.payload.optionIndex
+                      )
+                    : q.options, // Prevent deletion if only 2 options remain
               }
             : q
         ),
